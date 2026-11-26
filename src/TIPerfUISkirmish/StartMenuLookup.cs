@@ -6,8 +6,9 @@
 // every object in the scene. Loc.T_Scenario reads it on every call, and
 // TIDataTemplate.displayNameCurrentForStartScreen calls Loc.T_Scenario. The
 // skirmish menu's ship lists call displayNameCurrentForStartScreen (through
-// TISpaceShipTemplate.fullClassName) twice per design per row, at about 0.5 ms
-// each, which is nearly all of the time an add, remove or change takes.
+// TISpaceShipTemplate.fullClassName) three times per design on a ship row and
+// once on an Add Ship row, at about 0.5 ms each. That is nearly all of the time
+// an add, remove or change takes.
 //
 // Change: while _scenarioMetaTemplate is null, keep the StartMenuController
 // found by the first search and reuse it while its GameObject is active (the

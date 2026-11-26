@@ -1,51 +1,72 @@
 # ti-perf-ui-skirmish
 
-A [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) mod for Terra
-Invicta that fixes one stall: the skirmish setup menu freezing for seconds each
-time a ship is added, duplicated, removed or changed. Built and measured
-against game version 1.0.65.
+This [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) mod fixes a
+stall in the Terra Invicta skirmish setup menu. Without the mod, the game
+freezes for seconds each time you add, duplicate, remove, or change a ship. The
+mod was built and measured against game version 1.0.65.
 
 ## The bug
 
 In the skirmish setup menu, every change to either fleet's ship list freezes
-the game. The freeze grows with the number of ship rows and with the number of
-designs in each row's dropdown, so it is worst in large skirmishes that use
-designs imported from a save.
+the game. The freeze grows with the number of ship rows. It also grows with the
+number of designs in each row's dropdown. Because of this, the freeze is worst
+in a large skirmish that uses designs imported from a save.
 
-**Reproduce (vanilla, 1.0.65):**
+### Reproduce
 
-1. Start menu > Skirmish.
-2. Optional, makes it worse: import ship designs from a campaign save (115
-   designs per dropdown in the run below, stock plus imported).
-3. Add ships until the two fleets hold about 10 rows each.
+These steps use the game without mods, version 1.0.65.
+
+1. In the start menu, open Skirmish.
+2. Optionally, import ship designs from a campaign save. This makes the freeze
+   longer. The measurements below had 115 designs loaded, stock plus imported.
+3. Add ships until each fleet has about 10 rows.
 4. Add one more ship. The game freezes for about 4 seconds.
 
-The same method also runs once at main menu load; `Player.log` times it as
-`LoadTime: PopulateSkirmishDropdowns` (585 to 1,024 ms seen, depending on the
-fleets kept from the previous skirmish).
+The game also runs the same rebuild once when the main menu loads. `Player.log`
+records its time in a `LoadTime: PopulateSkirmishDropdowns` line. Times of 585
+to 1,024 ms were seen. The time depends on the fleets that the game kept from
+the previous skirmish.
 
-**Cause:** `GameControl.scenarioTemplate` returns `_scenarioMetaTemplate`,
-which is set only when a game starts. Until then, which is the whole start
-menu, every read falls through to
-`Object.FindObjectOfType<StartMenuController>().GetSelectedScenarioMetaTemplate()`:
-a search of every object in the scene, about 0.5 ms each. `Loc.T_Scenario`
-reads it on every call, and `TIDataTemplate.displayNameCurrentForStartScreen`
-calls `Loc.T_Scenario`.
+### Cause
 
-Each change to a fleet runs `StartMenuController.PopulateSkirmishDropdowns`,
-which repopulates every row's ship dropdown (`SkirmishShipListItemController.PopulateShipDropdown`).
-For each design in each row, `TISpaceShipTemplate.fullClassName` is read twice,
-and each read calls `displayNameCurrentForStartScreen` for the hull name. With
-23 rows and 115 designs that is about 7,000 scene searches per click, 3.7 s of
-a 3.8 s frame. Opening an Add Ship dropdown pays the same cost through
-`quickSummary` for the tooltips.
+The getter `GameControl.scenarioTemplate` returns the field
+`_scenarioMetaTemplate`. The game sets that field only when a game starts. In
+the start menu, the field is null, so every read calls
+`Object.FindObjectOfType<StartMenuController>().GetSelectedScenarioMetaTemplate()`.
+`FindObjectOfType` searches every object in the scene. Each read takes about
+0.5 ms.
 
-**Suggested fix in the game:** do not search the scene on every read. For
-example, keep a reference to the `StartMenuController` (set when it starts,
-cleared when it is destroyed) and read the selected scenario from it, or
-cache the result of the search in `GameControl`.
+`Loc.T_Scenario` reads `GameControl.scenarioTemplate` on every call.
+`TIDataTemplate.displayNameCurrentForStartScreen` calls `Loc.T_Scenario`.
 
-**Measured** (one session, 115 designs, the mod's fix toggled between adds):
+Each change to a fleet runs `StartMenuController.PopulateSkirmishDropdowns`.
+That method refills the ship dropdown on every row through
+`SkirmishShipListItemController.PopulateShipDropdown`. For each design in the
+dropdown, a ship row reads `TISpaceShipTemplate.fullClassName` three times:
+once for the label, and twice to compare the design with the row's current
+ship. An Add Ship row reads it once. Each read calls
+`displayNameCurrentForStartScreen` for the hull name, which searches the scene.
+
+With 23 rows and 115 designs loaded, one click makes about 7,000 scene
+searches. The searches took 3.7 s of a 3.8 s frame.
+
+Opening an Add Ship dropdown has the same cause. The tooltip for each design
+calls `TISpaceShipTemplate.quickSummary`, which reads `fullClassName`.
+
+### Suggested fix in the game
+
+Make `GameControl.scenarioTemplate` search the scene once instead of on every
+read. Either of these changes works:
+
+- Keep a reference to the `StartMenuController`. Set it when the controller
+  starts, and clear it when the controller is destroyed. Read the selected
+  scenario from that reference.
+- Cache the result of the search in `GameControl`.
+
+### Measured
+
+These timings come from one session with 115 designs loaded. Between adds, the
+mod's fix was turned off or on in the UMM settings.
 
 | Fleets | Fix | Frame for one add |
 |---|---|---|
@@ -54,58 +75,87 @@ cache the result of the search in `GameControl`.
 | 9+14 | on | 54 ms |
 | 12+13 | on | 52 ms |
 
-Per `GameControl.scenarioTemplate` read: about 0.52 ms vanilla, 0.24 us with
-the fix. With the fix, an add still repopulates every row (about 1.5 ms per row
-at 115 designs), so the cost still grows with fleet size, but the frame is
-about 70 times shorter.
+Without the fix, each read of `GameControl.scenarioTemplate` took about
+0.52 ms. With the fix, each read took about 0.24 microseconds.
+
+With the fix, the frame for one add is about 70 times shorter. Each add still
+refills every row, at about 1.5 ms per row with 115 designs loaded. The time
+for one add therefore still grows with the size of the fleets.
 
 ## What the mod does
 
-**Fix** (`StartMenuLookup.cs`, setting "Fix: cache the start menu lookup", on
-by default, can be toggled without a restart). A prefix on
-`GameControl.scenarioTemplate`: while `_scenarioMetaTemplate` is null, it keeps
-the `StartMenuController` found by the first search and reuses it while its
-GameObject is active. That is the object the search would return, so the
-template returned is unchanged. Once a game starts, or if no controller is
-found, or on any error, the vanilla getter runs.
+### Fix
 
-**Timing** (setting "Log menu timings", on by default). Writes to the UMM log
-(`<install>\TerraInvicta_Data\Managed\UnityModManager\Log.txt`, or
-`Ctrl+F10`), so anyone can repeat the measurement above:
+The fix is a Harmony prefix on the `GameControl.scenarioTemplate` getter, in
+`StartMenuLookup.cs`. While `_scenarioMetaTemplate` is null, the prefix keeps
+the `StartMenuController` that the first search found. The prefix returns the
+scenario from that controller while the controller's GameObject is active. The
+search would find the same controller, so the getter returns the same
+template.
 
-- Every frame that reaches the threshold (default 50 ms) and contains a timed
-  method, with each method's call count and inclusive time, followed by the
-  next frame's time (the end-of-frame layout rebuild of a click can land
-  there).
-- Every frame that reaches the threshold while the skirmish setup menu is open,
-  even with no timed method in it.
+The prefix runs the vanilla getter in these cases:
 
-Example line (format only, not a measurement):
+- A game has started, so `_scenarioMetaTemplate` is set.
+- The search finds no controller.
+- The prefix throws an exception. The mod then logs the error and stops using
+  the cache for the rest of the session.
+
+The UMM setting "Fix: cache the start menu lookup" turns the fix on and off.
+The setting is on by default and takes effect without a restart.
+
+### Timing
+
+The mod writes timings to the UMM log, so that you can repeat the measurements
+above. The log is `<install>\TerraInvicta_Data\Managed\UnityModManager\Log.txt`.
+The UMM window (`Ctrl+F10`) also shows it. The UMM setting "Log menu timings"
+turns the timings on and off. The setting is on by default.
+
+The mod logs a frame when the frame takes at least as long as the threshold.
+The default threshold is 50 ms. The mod logs these frames:
+
+- A frame that contains a timed method. The line gives each method's call count
+  and total time. The next line gives the time of the following frame, because
+  Unity can rebuild the menu's layout in that frame.
+- A frame in which the skirmish setup menu is open, even when the frame contains
+  no timed method.
+
+Each line ends with the fleet sizes, the number of designs loaded, and whether
+the fix is on. This example shows the format; the numbers are not a
+measurement:
 
 ```
 frame 812.0 ms | Row.OnShipDropdownChanged 1x 790.0 ms | Menu.PopulateSkirmishDropdowns 1x 780.0 ms | Row.PopulateShipDropdown 68x 600.0 ms | ... | callees: Template.displayNameCurrentForStartScreen 7176x 722.8 ms | ... | skirmish fleets 40+26, designs 46, lookup cache off
 ```
 
-Method times are inclusive: `Menu.PopulateSkirmishDropdowns` contains the
-`Row.PopulateShipDropdown` calls it makes. A recursive or re-entrant call is
-counted but not timed twice. Methods after `callees:` are general-purpose
-methods, counted only while one of the menu methods is running.
+A method's time includes the methods that it calls. For example, the time for
+`Menu.PopulateSkirmishDropdowns` includes its `Row.PopulateShipDropdown` calls.
+The mod counts a recursive or re-entrant call, but times only the outermost
+call.
 
-Timed menu methods: `SkirmishShipListItemController` (`OnShipDropdownChanged`,
-`AddSpecificShip`, `AddShipSelected`, `DuplicateShip`, `OnTrashSelected`,
-`PopulateShipDropdown`, `SetShipDamageImages`, `SetTooltipDelegate`,
-`SetAddShipButtonDropdownTooltipDelegates`), `StartMenuController`
-(`InitializeSkirmishMenu`, `PopulateSkirmishDropdowns`, `SetFleetScores`,
-`OnShipDropdownChanged`) and `TMPro.TMP_Dropdown.Show`. Callees:
-`GameControl.scenarioTemplate`, `TIDataTemplate.displayNameCurrentForStartScreen`,
-`TISpaceShipTemplate` (`fullClassName`, `quickSummary`,
-`TemplateSpaceCombatValue`, `UnnormalizedTemplateSpaceCombatValue`), `Loc.T`,
-and `TMP_Dropdown` (`ClearOptions`, `RefreshShownValue`, `value` setter,
-`SetValueWithoutNotify`).
+The mod times these menu methods:
+
+- `SkirmishShipListItemController`: `OnShipDropdownChanged`, `AddSpecificShip`,
+  `AddShipSelected`, `DuplicateShip`, `OnTrashSelected`,
+  `PopulateShipDropdown`, `SetShipDamageImages`, `SetTooltipDelegate`, and
+  `SetAddShipButtonDropdownTooltipDelegates`.
+- `StartMenuController`: `InitializeSkirmishMenu`,
+  `PopulateSkirmishDropdowns`, `SetFleetScores`, and `OnShipDropdownChanged`.
+- `TMPro.TMP_Dropdown.Show`.
+
+The methods after `callees:` are general-purpose methods. The mod counts them
+only while a menu method is running. The mod times these callees:
+
+- `GameControl.scenarioTemplate`.
+- `TIDataTemplate.displayNameCurrentForStartScreen`.
+- `TISpaceShipTemplate`: `fullClassName`, `quickSummary`,
+  `TemplateSpaceCombatValue`, and `UnnormalizedTemplateSpaceCombatValue`.
+- `Loc.T`, both overloads.
+- `TMPro.TMP_Dropdown`: `ClearOptions`, `RefreshShownValue`, the `value`
+  setter, and `SetValueWithoutNotify`.
 
 ## Install
 
-Requires Unity Mod Manager. Build, then copy or link
+You need Unity Mod Manager. Build the mod, then copy or link
 `dist\TIPerfUISkirmish` into `<install>\Mods\Enabled\`.
 
 ```powershell

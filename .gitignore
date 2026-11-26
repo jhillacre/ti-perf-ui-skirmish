@@ -1,0 +1,19 @@
+# build output
+bin/
+obj/
+dist/
+
+# tooling
+.claude/
+.vs/
+.idea/
+.vscode/
+*.user
+
+# Game code and assemblies are Pavonis Interactive's copyright. Decompile into
+# extract/ for reading; never commit it.
+/extract/
+
+# Cross-session work docs
+docs/temp/*
+!docs/temp/README.md

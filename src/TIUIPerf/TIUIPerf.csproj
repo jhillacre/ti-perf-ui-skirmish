@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>TIUIPerf</AssemblyName>
+    <RootNamespace>TIUIPerf</RootNamespace>
+    <Version>0.2.0</Version>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <!--
+    Game install. Override with the TI_INSTALL environment variable or
+    `dotnet build -p:TIInstall=...`. Nothing from the install is copied into the
+    build output: every game reference is Private=false.
+  -->
+  <PropertyGroup>
+    <TIInstall Condition="'$(TIInstall)' == '' and '$(TI_INSTALL)' != ''">$(TI_INSTALL)</TIInstall>
+    <TIInstall Condition="'$(TIInstall)' == ''">E:\SteamLibrary\steamapps\common\Terra Invicta</TIInstall>
+    <TIManaged>$(TIInstall)\TerraInvicta_Data\Managed</TIManaged>
+    <UMMDir>$(TIManaged)\UnityModManager</UMMDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(TIManaged)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(TIManaged)\UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(TIManaged)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(TIManaged)\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(UMMDir)\0Harmony.dll" Private="false" />
+    <Reference Include="UnityModManager" HintPath="$(UMMDir)\UnityModManager.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(TIManaged)\Assembly-CSharp.dll')" Text="Terra Invicta not found at '$(TIInstall)'. Set TI_INSTALL." />
+    <Error Condition="!Exists('$(UMMDir)\UnityModManager.dll')" Text="Unity Mod Manager not found in '$(UMMDir)'. Install UMM into the game first." />
+  </Target>
+
+  <!-- Stage the mod folder as UMM expects it: dist/TIUIPerf/{ModInfo.json,TIUIPerf.dll} -->
+  <Target Name="StageMod" AfterTargets="Build">
+    <PropertyGroup>
+      <StageDir>$(MSBuildThisFileDirectory)..\..\dist\TIUIPerf</StageDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)..\..\ModInfo.json" DestinationFolder="$(StageDir)" />
+  </Target>
+
+</Project>

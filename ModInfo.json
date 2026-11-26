@@ -1,0 +1,11 @@
+{
+  "Id": "TIUIPerf",
+  "DisplayName": "UI Performance",
+  "Title": "UI Performance",
+  "Author": "Joel Hillacre",
+  "Description": "Measures where menu stalls come from. Times the skirmish setup menu's ship list rebuild and logs long frames to the UMM log. Requires Unity Mod Manager.",
+  "Version": "0.2.0",
+  "ManagerVersion": "0.33.0",
+  "AssemblyName": "TIUIPerf.dll",
+  "EntryMethod": "TIUIPerf.Main.Load"
+}

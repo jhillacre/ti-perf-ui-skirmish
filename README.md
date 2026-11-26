@@ -2,25 +2,26 @@
 
 This [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) mod fixes a
 stall in the Terra Invicta skirmish setup menu. Without the mod, the game
-freezes for seconds each time you add, duplicate, remove, or change a ship. The
-mod was built and measured against game version 1.0.65.
+freezes each time you add, duplicate, remove, or change a ship. With designs
+imported from a save, each freeze can last several seconds. The mod was built
+and measured against game version 1.0.65.
 
 ## The bug
 
 In the skirmish setup menu, every change to either fleet's ship list freezes
-the game. The freeze grows with the number of ship rows. It also grows with the
-number of designs in each row's dropdown. Because of this, the freeze is worst
-in a large skirmish that uses designs imported from a save.
+the game. A change is adding, duplicating, removing, or changing a ship. The
+freeze grows with the number of ship rows. It also grows with the number of
+designs in each row's dropdown. Importing designs from a campaign save
+therefore makes the freeze longer, and the more designs that the campaign has,
+the longer the freeze.
 
 ### Reproduce
 
-These steps use the game without mods, version 1.0.65.
+These steps use version 1.0.65 without mods. They need no save.
 
 1. In the start menu, open Skirmish.
-2. Optionally, import ship designs from a campaign save. This makes the freeze
-   longer. The measurements below had 115 designs loaded, stock plus imported.
-3. Add ships until each fleet has about 10 rows.
-4. Add one more ship. The game freezes for about 4 seconds.
+2. Add ships until each fleet has about 15 rows.
+3. Add one more ship. The game freezes for most of a second.
 
 The game also runs the same rebuild once when the main menu loads. `Player.log`
 records its time in a `LoadTime: PopulateSkirmishDropdowns` line. On a fresh

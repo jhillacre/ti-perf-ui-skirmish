@@ -17,7 +17,7 @@ using System.Reflection;
 using HarmonyLib;
 using PavonisInteractive.TerraInvicta;
 
-namespace TIUIPerf
+namespace TIPerfUISkirmish
 {
     internal static class SkirmishTiming
     {

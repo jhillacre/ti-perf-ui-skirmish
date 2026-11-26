@@ -28,7 +28,7 @@ using System.Reflection;
 using System.Text;
 using HarmonyLib;
 
-namespace TIUIPerf
+namespace TIPerfUISkirmish
 {
     internal static class Timing
     {

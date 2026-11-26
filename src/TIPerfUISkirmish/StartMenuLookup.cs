@@ -19,7 +19,7 @@ using HarmonyLib;
 using PavonisInteractive.TerraInvicta;
 using UnityEngine;
 
-namespace TIUIPerf
+namespace TIPerfUISkirmish
 {
     internal static class StartMenuLookup
     {

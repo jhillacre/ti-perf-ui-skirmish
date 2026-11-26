@@ -1,11 +1,11 @@
 {
-  "Id": "TIUIPerf",
-  "DisplayName": "UI Performance",
-  "Title": "UI Performance",
+  "Id": "TIPerfUISkirmish",
+  "DisplayName": "Skirmish Menu Performance Fix",
+  "Title": "Skirmish Menu Performance Fix",
   "Author": "Joel Hillacre",
-  "Description": "Measures where menu stalls come from. Times the skirmish setup menu's ship list rebuild and logs long frames to the UMM log. Requires Unity Mod Manager.",
+  "Description": "Fixes the skirmish setup menu freezing for seconds on every ship added, removed or changed, by caching a start menu lookup the game repeats thousands of times per click. Logs menu timings to the UMM log for comparison with the fix on and off. Requires Unity Mod Manager.",
   "Version": "0.2.0",
   "ManagerVersion": "0.33.0",
-  "AssemblyName": "TIUIPerf.dll",
-  "EntryMethod": "TIUIPerf.Main.Load"
+  "AssemblyName": "TIPerfUISkirmish.dll",
+  "EntryMethod": "TIPerfUISkirmish.Main.Load"
 }

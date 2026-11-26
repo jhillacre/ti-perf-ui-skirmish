@@ -3,7 +3,7 @@ using HarmonyLib;
 using UnityEngine;
 using UnityModManagerNet;
 
-namespace TIUIPerf
+namespace TIPerfUISkirmish
 {
     public class Settings : UnityModManager.ModSettings
     {

@@ -3,8 +3,8 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>TIUIPerf</AssemblyName>
-    <RootNamespace>TIUIPerf</RootNamespace>
+    <AssemblyName>TIPerfUISkirmish</AssemblyName>
+    <RootNamespace>TIPerfUISkirmish</RootNamespace>
     <Version>0.2.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
@@ -40,10 +40,10 @@
     <Error Condition="!Exists('$(UMMDir)\UnityModManager.dll')" Text="Unity Mod Manager not found in '$(UMMDir)'. Install UMM into the game first." />
   </Target>
 
-  <!-- Stage the mod folder as UMM expects it: dist/TIUIPerf/{ModInfo.json,TIUIPerf.dll} -->
+  <!-- Stage the mod folder as UMM expects it: dist/TIPerfUISkirmish/{ModInfo.json,TIPerfUISkirmish.dll} -->
   <Target Name="StageMod" AfterTargets="Build">
     <PropertyGroup>
-      <StageDir>$(MSBuildThisFileDirectory)..\..\dist\TIUIPerf</StageDir>
+      <StageDir>$(MSBuildThisFileDirectory)..\..\dist\TIPerfUISkirmish</StageDir>
     </PropertyGroup>
     <Copy SourceFiles="$(TargetPath);$(MSBuildThisFileDirectory)..\..\ModInfo.json" DestinationFolder="$(StageDir)" />
   </Target>

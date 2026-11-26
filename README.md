@@ -92,6 +92,13 @@ second comparison, with the default fleets and stock designs:
 | Other mods loaded, no fix | 994 ms, 1,024 ms |
 | With the fix | 423 ms |
 
+### How this was found
+
+The author traced the cause in the game code and wrote this mod with an AI
+coding assistant. The author reproduced the freeze in the game without mods.
+Every timing in this README comes from the game's `Player.log` or from in-game
+runs with the fix turned on and off.
+
 ## What the mod does
 
 ### Fix

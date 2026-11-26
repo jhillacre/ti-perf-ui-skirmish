@@ -23,9 +23,9 @@ These steps use the game without mods, version 1.0.65.
 4. Add one more ship. The game freezes for about 4 seconds.
 
 The game also runs the same rebuild once when the main menu loads. `Player.log`
-records its time in a `LoadTime: PopulateSkirmishDropdowns` line. Times of 585
-to 1,024 ms were seen. The time depends on the fleets that the game kept from
-the previous skirmish.
+records its time in a `LoadTime: PopulateSkirmishDropdowns` line. On a fresh
+launch, the menu starts with the default fleets of 3 ships each and the 45
+stock designs. On the test install with no mods, that line read 1,015 ms.
 
 ### Cause
 
@@ -81,6 +81,15 @@ Without the fix, each read of `GameControl.scenarioTemplate` took about
 With the fix, the frame for one add is about 70 times shorter. Each add still
 refills every row, at about 1.5 ms per row with 115 designs loaded. The time
 for one add therefore still grows with the size of the fleets.
+
+The `LoadTime: PopulateSkirmishDropdowns` line from a fresh launch gives a
+second comparison, with the default fleets and stock designs:
+
+| Launch | `PopulateSkirmishDropdowns` |
+|---|---|
+| No mods | 1,015 ms |
+| Other mods loaded, no fix | 994 ms, 1,024 ms |
+| With the fix | 423 ms |
 
 ## What the mod does
 
